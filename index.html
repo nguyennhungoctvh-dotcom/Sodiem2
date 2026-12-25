@@ -129,6 +129,18 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink);flex:none}
   <main id="view" style="display:flex;flex-direction:column;gap:12px"></main>
 </div>
 <script>
+window.addEventListener('error', function(e){
+  var v = document.getElementById('view');
+  var st = document.getElementById('status');
+  if(st) st.textContent = 'Lỗi JS';
+  if(v) v.innerHTML = '<div class="card"><b>Lỗi mở sổ:</b><div class="mute" style="overflow-wrap:anywhere">' + (e.message || e) + ' (dòng ' + (e.lineno||'?') + ')</div></div>';
+});
+window.addEventListener('unhandledrejection', function(e){
+  var v = document.getElementById('view');
+  if(v && !ready) v.innerHTML = '<div class="card"><b>Lỗi tải:</b><div class="mute">' + (e.reason && e.reason.message || e.reason || '') + '</div></div>';
+});
+const _clone = (typeof structuredClone === 'function') ? structuredClone : (o => JSON.parse(JSON.stringify(o)));
+
 const DEF={acts:[
  {id:'draw',name:'🎨 Tập vẽ',target:240,w:4},
  {id:'eng',name:'📚 Tiếng Anh',target:120,w:2},
@@ -138,7 +150,7 @@ const DEF={acts:[
  {id:'script',name:'🌞 Kịch bản The Sun Seekers',target:60,w:1},
  {id:'tattoo',name:'🖋️ Tập xăm (ngày có tập)',target:120,w:4,optional:true}],testShare:30,nightCutoffHour:5};
 const STEPS=[['sketch','Phác thảo xong toàn bộ',2],['line','Đi nét sạch, đều, kín',4],['fill','Đổ đen, hiệu ứng nền',1],['export','Rà lỗi và xuất file hoàn chỉnh',1]];
-let S={config:structuredClone(DEF),days:{},tests:{}},col=null,ready=false,tab='day';
+let S={config:_clone(DEF),days:{},tests:{}},col=null,ready=false,tab='day';
 const pad=n=>String(n).padStart(2,'0');
 const D=s=>new Date(s+'T12:00');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -155,7 +167,7 @@ const fmt=n=>(Math.round(n*10)/10).toLocaleString('vi-VN');
 const vn=s=>{const d=D(s);return ['CN','T2','T3','T4','T5','T6','T7'][d.getDay()]+', '+d.getDate()+'/'+(d.getMonth()+1)};
 
 function day(k){const e=S.days[k];const t=D(k).getDay()===0?'rest':'normal';
- return Object.assign({type:t,mins:{},bonus:[],tattooOn:false},e?structuredClone(e):{})}
+ return Object.assign({type:t,mins:{},bonus:[],tattooOn:false},e?_clone(e):{})}
 function acts(k,e){return (k<logicalToday()&&e.acts)?e.acts:S.config.acts}
 function score(k){const e=day(k),bonus=Math.min(1,e.bonus.length*.5);
  if(e.type==='client')return 5+bonus;
@@ -183,14 +195,15 @@ function weakest(first,last){const t=logicalToday(),m={};
 const cheer=v=>v>8?['🥳','Tự hào quá! Hôm nay bạn làm rất đã.']:v>=8?['😻','Xuất sắc! Hôm nay bạn làm rất đã.']:v>=5?['😺','Ổn áp. Thêm một chút nữa nhé.']:v>0?['🐱','Đã bắt đầu rồi, làm tiếp một việc nữa nào.']:['😽','Bắt đầu 15 phút vẽ thôi cũng được.'];
 
 function normalizeState(x){
- const base={config:structuredClone(DEF),days:{},tests:{}};
+ const base={config:_clone(DEF),days:{},tests:{}};
  if(!x||typeof x!=='object')return base;
- base.config=Object.assign(structuredClone(DEF),x.config||{});
- if(!Array.isArray(base.config.acts)||!base.config.acts.length)base.config.acts=structuredClone(DEF.acts);
+ base.config=Object.assign(_clone(DEF),x.config||{});
+ if(!Array.isArray(base.config.acts)||!base.config.acts.length)base.config.acts=_clone(DEF.acts);
  base.days=x.days&&typeof x.days==='object'?x.days:{};
  base.tests=x.tests&&typeof x.tests==='object'?x.tests:{};
  return base;
 }
+const status=t=>{const el=document.getElementById('status');if(el)el.textContent=t};
 function persistLocal(){try{localStorage.setItem('sodiem',JSON.stringify(S))}catch(e){}}
 async function save(id,data){
  persistLocal();
@@ -207,7 +220,7 @@ async function syncAllToCloud(){
  for(const [m,t] of Object.entries(S.tests))ops.push(col.doc('test-'+m).set(t));
  try{await Promise.all(ops);status('Đã đồng bộ ✓')}catch(e){status('Đồng bộ chưa xong, thử lại nhé')}
 }
-function setDay(fn){const t=logicalToday(),was=score(sel),e=day(sel);fn(e);if(sel===t||!e.acts)e.acts=structuredClone(S.config.acts);S.days[sel]=e;save('day-'+sel,e);render();if(was<=8&&score(sel)>8)party()}
+function setDay(fn){const t=logicalToday(),was=score(sel),e=day(sel);fn(e);if(sel===t||!e.acts)e.acts=_clone(S.config.acts);S.days[sel]=e;save('day-'+sel,e);render();if(was<=8&&score(sel)>8)party()}
 
 const TALK={
  g3:['Ủa ai đây? Họa sĩ truyện tranh tương lai hả?','Đỉnh quá, cây bút cũng phải nể!','Hôm nay chăm tới mức con mèo hoảng.','Giữ kiểu này thì công ty truyện phải xếp hàng nha.','Quá dữ! Cho phép tự hào 5 phút.'],
@@ -369,48 +382,115 @@ function roomSVG(lv,mood,use){
  </svg>`}
 
 function contextLine(t){
- const e=day(t);
+ const e=day(t),hr=new Date().getHours(),night=hr<cutoffHour()||hr>=23;
  if(e.type==='client')return 'Có khách xăm hôm nay! Em canh phòng cho bạn, nhớ nghỉ giải lao nha.';
  if(e.type==='rest')return 'Chủ nhật xả hơi nè. Đừng tự trách mình nếu hôm nay không cầm bút.';
- const dm=(e.mins&&e.mins.draw)||0, em=(e.mins&&e.mins.eng)||0, sm=(e.mins&&e.mins.script)||0;
- if(dm>=240)return 'Đủ 240 phút tập vẽ luôn rồi! Tay bạn hôm nay chắc chắn hơn nhiều.';
- if(sm>=60)return 'Xong kịch bản The Sun Seekers rồi kìa, truyện sắp có hồn rồi đó!';
- if(em>=120)return 'Tiếng Anh đủ chỉ tiêu rồi, shadowing mượt ghê!';
+ const dm=(e.mins&&e.mins.draw)||0, sm=(e.mins&&e.mins.script)||0;
+ if(dm>=240)return 'Đủ 240 phút tập vẽ luôn rồi! Tay đi nét hôm nay chắc chắn hơn nhiều.';
+ if(sm>=60)return 'Xong kịch bản The Sun Seekers rồi kìa, khung truyện sắp có hồn rồi đó!';
+ if(night)return 'Cú đêm bật đèn bàn! Đi nét chậm lại cho đều tay, đừng ép mắt quá nhé.';
  return null;
+}
+
+const LINE_QUESTS=[
+ ['Khởi động 30 đường thẳng song song','Giữ độ dày nét đều từ đầu tới cuối, không rung cổ tay.'],
+ ['Phác 5 góc mặt nghiêng / 3/4','Tập canh trục mắt-mũi-miệng trước khi đi nét.'],
+ ['Chép lại 1 khung truyện có mảng đen lớn','Quan sát cách chia khối sáng tối và đổ bóng.'],
+ ['Vẽ 6 biểu cảm (ngạc nhiên, gằn giọng, cười gượng)','Ưu tiên nét dứt khoát, đổi độ đậm ở góc mắt.'],
+ ['Đi nét lại 1 bàn tay đang cầm vật','Chú ý khớp ngón và độ chồng lớp.'],
+ ['Test 2 kiểu hatch / screentone bằng tay','Thử khoảng cách nét đều trên vùng nền phụ.'],
+ ['Rà lỗi hở nét ở 1 trang cũ','Zoom sát tìm chỗ chưa khép kín để sửa gọn.']
+];
+function todayQuest(){
+ const t=logicalToday();
+ const idx=[...t].reduce((a,c)=>a+c.charCodeAt(0),0)%LINE_QUESTS.length;
+ return {id:t+'-'+idx,title:LINE_QUESTS[idx][0],tip:LINE_QUESTS[idx][1]};
+}
+const HOTSPOT_LINES={
+ lamp:['💡 Đèn bàn:','Ánh sáng chiếu xiên giúp soi ra chỗ nét bị run hoặc lẹm.'],
+ shelf:['📚 Kệ manga:','Mở 1 trang tham khảo 2 phút để học cách chia panel, đừng nhìn quá lâu.'],
+ desk:['🪵 Bàn vẽ:','Giấy sạch, ngòi gọn — chỉ thiếu mỗi cú chạm đầu tiên thôi.'],
+ plant:['🪴 Chậu cây:','Ngước nhìn cây 20 giây rồi quay lại đi nét cho đỡ mỏi mắt.'],
+ plush:['🧸 Gấu canh giờ:','Đã ghi nhận bạn đang ngồi đúng chỗ. Cố thêm 15 phút nữa nha!'],
+ window:['🪟 Cửa sổ:','Nhìn ra xa một chút để giữ độ chính xác cho cổ tay.']
+};
+let girlPose='auto',hotspotMsg=null,pinInput='',pinTag='Đi nét';
+
+function questBox(g,t){
+ const q=todayQuest(),done=(g.questDone||[]).includes(q.id);
+ return `<div class="card"><h2>🎯 Kèo Line Artist hôm nay</h2>
+ <div><b>${esc(q.title)}</b><div class="mute">${esc(q.tip)}</div></div>
+ <button data-girl="quest" class="${done?'on':''}">${done?'✓ Đã xong kèo (+3 ⭐)':'Đánh dấu xong kèo (+3 ⭐)'}</button></div>`;
+}
+function hotspotBox(){
+ if(!hotspotMsg)return '';
+ return `<div role="status" class="pill" style="border-radius:14px;padding:8px 12px;text-align:left;display:block"><b>${esc(hotspotMsg[0])}</b> ${esc(hotspotMsg[1])}</div>`;
+}
+function pinboardBox(g){
+ const pins=Array.isArray(g.pins)?g.pins:[];
+ return `<div class="card"><h2>📌 Góc trưng bày nét vẽ</h2>
+ <div class="row"><select id="pintag" style="width:116px">${['Đi nét','Bố cục','Biểu cảm','Kịch bản'].map(x=>`<option ${pinTag===x?'selected':''}>${x}</option>`).join('')}</select>
+ <input id="pininput" maxlength="100" value="${esc(pinInput)}" placeholder="Ghim trang/cảnh tâm đắc...">
+ <button data-girl="pin">Ghim</button></div>
+ ${pins.length?pins.map((p,i)=>`<div class="act"><div class="row"><span class="pill">${esc(p.tag||'Đi nét')}</span><span class="grow" style="overflow-wrap:anywhere">${esc(p.text)}</span><button data-girl="unpin:${i}" aria-label="Bỏ ghim">✕</button></div></div>`).join(''):'<div class="mute">Chưa có nét vẽ nào được ghim. Ghi lại 1 trang bạn ưng nhất tuần này nhé.</div>'}</div>`;
+}
+function poseBar(){
+ const poses=[['auto','Tự động'],['happy','Tươi'],['focused','Tập trung'],['smug','Ngầu'],['sleepy','Buồn ngủ']];
+ return `<div class="row" style="flex-wrap:wrap;gap:5px">${poses.map(([k,l])=>`<button data-girl="pose:${k}" class="${girlPose===k?'on':''}" style="min-height:32px;padding:4px 9px;font-size:12px">${l}</button>`).join('')}</div>`;
 }
 
 function viewGirl(){const g=girl(),t=logicalToday(),r=runs(t),m=money();
  let li=0;LV.forEach((l,i)=>{if(r.xp>=l[0])li=i});const nx=LV[li+1];
  const y=addDays(t,-1),todayOk=score(t)>=5&&day(t).type!=='rest',yBad=y>=start()&&day(y).type!=='rest'&&score(y)<5&&!g.frozen.includes(y);
- const mood=todayOk?'happy':yBad?'sad':'ok';
- const line=girlText||contextLine(t)||(!g.own.length?'Em chưa có gì hết... Mua cho em cây bút chì với tờ giấy nha?':mood==='happy'?'Hôm nay em học được thêm rồi nè!':mood==='sad'?'Hôm qua mình bỏ tập... hôm nay vẽ lại nha?':'Mình cùng vẽ đi, em đợi nè.');
+ const hr=new Date().getHours(),isNight=hr<cutoffHour()||hr>=23;
+ const autoMood=todayOk?'happy':yBad?'sad':'ok';
+ const mood=girlPose==='auto'?autoMood:(girlPose==='happy'?'happy':girlPose==='sleepy'?'sad':'ok');
+ const line=girlText||contextLine(t)||(!g.own.length?'Em chưa có gì hết... Mua cho em cây bút chì với tờ giấy nha?':mood==='happy'?'Hôm nay nét đi mượt lắm! Em học được thêm rồi nè!':mood==='sad'?'Hôm qua mình bỏ tập... hôm nay vẽ lại nha?':'Mình cùng đi nét đi, em đợi nè.');
  const canSave=yBad&&runs(addDays(y,-1)).cur>0;
+ const unlocked=(g.seenLines||[]).length;
  return `<div class="card hero" style="flex-direction:column;align-items:stretch;text-align:center">
+ <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+  <span class="pill">${isNight?'🌙 Ca cú đêm':'☀️ Ca ngày'}</span>
+  <span class="pill">📖 Sổ câu thoại: ${unlocked}</span>
+ </div>
  <input id="gname" data-gname maxlength="20" value="${esc(g.name)}" aria-label="Tên cô bé" style="text-align:center;font-weight:800">
- <div role="status"><b>💬 ${esc(line)}</b></div><button data-girl="talk" aria-label="Trò chuyện với cô bé" style="border:0;background:none;box-shadow:none;padding:0;border-radius:16px">${roomSVG(li,mood,g.use)}</button>
+ <div role="status"><b>💬 ${esc(line)}</b></div>
+ <button data-girl="talk" aria-label="Trò chuyện với cô bé" style="border:0;background:none;box-shadow:none;padding:0;border-radius:16px">${roomSVG(li,mood,g.use)}</button>
+ ${poseBar()}
+ <div class="row" style="flex-wrap:wrap;gap:5px">${Object.entries(HOTSPOT_LINES).map(([k,[ic]])=>`<button data-girl="spot:${k}" style="min-height:32px;padding:4px 9px;font-size:12px">${ic.split(' ')[0]} Chạm</button>`).join('')}</div>
+ ${hotspotBox()}
  <b>Cấp ${li+1}: ${LV[li][1]}</b>
  <div class="fun"><button data-girl="talk">💬 Trò chuyện</button><button data-girl="game">🎮 Hứng bút</button></div><div class="mute">Hứng bút: thưởng tối đa 5 ⭐, mỗi ngày một lần.</div></div>
+ ${questBox(g,t)}
  ${giftBox()}
  <div class="card"><div class="row"><b class="grow">🔥 Chuỗi ${r.cur} ngày</b><span>Kỷ lục ${r.best}</span></div><div class="mute">${todayOk?'Hôm nay đã giữ được chuỗi ✓':day(t).type==='rest'?'Hôm nay nghỉ, chuỗi không mất.':`Cần thêm ${fmt(Math.max(0,5-score(t)))} điểm để nối chuỗi.`}</div>
  <b>⬆️ Kinh nghiệm: ${r.xp}${nx?' / '+nx[0]:''} XP</b><div class="bar"><i style="width:${nx?100*(r.xp-LV[li][0])/(nx[0]-LV[li][0]):100}%"></i></div>
  ${canSave?`<button data-girl="rescue" ${m<20?'disabled':''}>🛟 Cứu chuỗi hôm qua (20 ⭐)</button>`:''}</div>
+ ${pinboardBox(g)}
  ${g.own.some(k=>RARE[k])?`<div class="card"><h2>💎 Đồ hiếm</h2><div class="fun">${g.own.filter(k=>RARE[k]).map(k=>`<button data-girl="item:${k}" class="${g.use.includes(k)?'on':''}">${RARE[k][0]} ${RARE[k][1]}</button>`).join('')}</div></div>`:''}
  ${placeBox(g,li)}
  ${diaryBox(g)}
  ${wardrobe(g,m)}
  ${Object.entries(ITEMS).map(([cat,list])=>`<div class="card"><h2>${cat} · bạn có ${m} ⭐</h2><div class="fun">${Object.entries(list).map(([k,[ic,n,p,need]])=>{const own=g.own.includes(k),lock=!own&&li<need;return `<button data-girl="item:${k}" class="${g.use.includes(k)?'on':''}" ${!own&&(lock||m<p)?'disabled':''}>${ic} ${n}<br><small>${own?(g.use.includes(k)?'Đang bày':'Đã cất'):lock?'🔒 Cấp '+(need+1):p+' ⭐'}</small></button>`}).join('')}</div></div>`).join('')}
  <div class="card"><h2>🏆 Huy hiệu chuỗi</h2>${BADGES.map(([n,i,l])=>`<div class="row" style="opacity:${r.best>=n?1:.45}"><span style="font-size:24px">${r.best>=n?i:'🔒'}</span><b class="grow">${l}</b><span>${n} ngày</span></div>`).join('')}</div>
- <div class="card"><h2>📖 Cách nuôi dưỡng</h2><div>Mỗi điểm trong ngày = 1 ⭐.<br>Ngày từ 5 điểm = 1 XP và nối chuỗi.<br>Đủ 7 ngày liền: thưởng 10 ⭐ và 2 XP.<br>Lên cấp để mở khóa đồ xịn hơn. Chạm vào món đã mua để cất hoặc bày ra.</div></div>`}
+ <div class="card"><h2>📖 Cách nuôi dưỡng</h2><div>Mỗi điểm trong ngày = 1 ⭐.<br>Ngày từ 5 điểm = 1 XP và nối chuỗi.<br>Đủ 7 ngày liền: thưởng 10 ⭐ và 2 XP.<br>Xong kèo Line Artist mỗi ngày: +3 ⭐.<br>Lên cấp để mở khóa đồ xịn hơn. Chạm vào món đã mua để cất hoặc bày ra.</div></div>`}
 
 function girlAction(a){const g=girl(),t=logicalToday(),m=money(),[kind,id]=a.split(':');
- if(kind==='talk'){const l=['Ước mơ của em là được đi nét cho một bộ truyện thiệt!','Vẽ xấu hôm nay cũng được, mai đỡ xấu hơn.','Anh chị đi trước cũng từng không biết gì mà.','Cho em xem nét mới của bạn đi!','Uống miếng nước rồi vẽ tiếp nha.','Em tin tụi mình làm được.'];let x;do{x=l[Math.random()*l.length|0]}while(x===girlText);girlText=x;sound('magic');render();return}
+ g.seenLines=Array.isArray(g.seenLines)?g.seenLines:[];
+ const track=s=>{if(s&&!g.seenLines.includes(s))g.seenLines=[...g.seenLines.slice(-49),s]};
+ if(kind==='talk'){const l=['Ước mơ của em là được đi nét cho một bộ truyện thiệt!','Vẽ xấu hôm nay cũng được, mai đỡ xấu hơn.','Anh chị đi trước cũng từng không biết gì mà.','Cho em xem nét mới của bạn đi!','Uống miếng nước rồi vẽ tiếp nha.','Em tin tụi mình làm được.','Góc máy có chiều sâu thì nét mới có hồn.'];let x;do{x=l[Math.random()*l.length|0]}while(x===girlText);girlText=x;track(x);sound('magic');render();return}
+ if(kind==='pose'){girlPose=id||'auto';girlText=girlPose==='smug'?'Thử dáng ngầu cho có khí thế đi nét!':girlPose==='sleepy'?'Hơi buồn ngủ rồi nhưng vẫn giữ nhịp nha.':'Đổi biểu cảm rồi nè.';render();return}
+ if(kind==='spot'){hotspotMsg=HOTSPOT_LINES[id]||null;if(hotspotMsg)track(hotspotMsg[1]);sound('tap');render();return}
+ if(kind==='quest'){const q=todayQuest();g.questDone=Array.isArray(g.questDone)?g.questDone:[];if(!g.questDone.includes(q.id)){g.questDone=[...g.questDone,q.id];g.bonus=(g.bonus||0)+3;girlText='Xong kèo hôm nay rồi! Thưởng 3 ⭐ nha.';sound('good');setGirl(g)}return}
+ if(kind==='pin'){const inp=document.getElementById('pininput'),tg=document.getElementById('pintag');const txt=(inp?inp.value:pinInput).trim();if(!txt)return;pinTag=tg?tg.value:pinTag;pinInput='';g.pins=[{tag:pinTag,text:txt},...(g.pins||[])].slice(0,10);girlText='Đã ghim nét vẽ lên bảng!';sound('tap');setGirl(g);return}
+ if(kind==='unpin'){const idx=+id;g.pins=(g.pins||[]).filter((_,i)=>i!==idx);render();return}
  if(kind==='game')return startGame();
  if(kind==='item'){const p=ALL[id]?ALL[id][2]:0;
-  if(!g.own.includes(id)){if(m<p)return;g.spent+=p;g.own=[...g.own,id];g.use=[...g.use,id];girlText=`Woa, ${ALL[id][1].toLowerCase()}! Em cảm ơn nha!`;sound('good')}
+  if(!g.own.includes(id)){if(m<p)return;g.spent+=p;g.own=[...g.own,id];g.use=[...g.use,id];girlText=`Woa, ${ALL[id][1].toLowerCase()}! Em cảm ơn nha!`;track(girlText);sound('good')}
   else g.use=g.use.includes(id)?g.use.filter(x=>x!==id):[...g.use,id];
   if(g.use.includes(id)&&id.startsWith('wall'))g.use=g.use.filter(x=>x===id||!x.startsWith('wall'))}
  if(kind==='look'){const [slot,k]=id.split('-'),p=LOOKS[slot][1][k][2];if(p&&!g.own.includes(id)){if(m<p)return;g.spent+=p;g.own=[...g.own,id];sound('good')}g.look={...look(),[slot]:k};girlText='Nhìn em nè, xinh hông?'}
- if(kind==='place'){g.room=id;girlText=id==='studio'?'Công ty truyện nè! Em hồi hộp quá.':'Đổi gió chút cho có cảm hứng.'}
+ if(kind==='place'){g.room=id;girlText=id==='studio'?'Công ty truyện nè! Em hồi hộp quá.':'Đổi gió chút cho có cảm hứng.';track(girlText)}
  if(kind==='rescue'){if(m<20)return;g.spent+=20;g.frozen=[...g.frozen,addDays(t,-1)];girlText='Giữ được chuỗi rồi, hú hồn!';sound('magic')}
  setGirl(g)}
 function float(chars,x,y,n){for(let i=0;i<n;i++){const d=document.createElement('span');d.className='pop';d.textContent=chars[Math.random()*chars.length|0];d.style.left=x+Math.random()*60-30+'px';d.style.top=y+Math.random()*30-15+'px';d.style.animationDelay=i*.07+'s';document.body.append(d);setTimeout(()=>d.remove(),1600)}}
@@ -562,10 +642,10 @@ function render(){
  v.innerHTML={girl:viewGirl,day:viewDay,week:viewWeek,month:viewMonth,set:viewSet}[tab]();
  if(f){const el=document.getElementById(f);if(el)el.focus({preventScroll:true})}}
 
-function editConfig(fn){const c=structuredClone(S.config),t=logicalToday();
- for(const [k,e] of Object.entries(S.days))if(k<t&&!e.acts){e.acts=structuredClone(S.config.acts);save('day-'+k,e)}
+function editConfig(fn){const c=_clone(S.config),t=logicalToday();
+ for(const [k,e] of Object.entries(S.days))if(k<t&&!e.acts){e.acts=_clone(S.config.acts);save('day-'+k,e)}
  fn(c);S.config=c;save('config',S.config);
- if(S.days[t]){S.days[t].acts=structuredClone(c.acts);save('day-'+t,S.days[t])}
+ if(S.days[t]){S.days[t].acts=_clone(c.acts);save('day-'+t,S.days[t])}
  render()}
 function setTest(k,val){const t={...(S.tests[month]||{}),[k]:val};
  if(STEPS.every(([id])=>t[id])&&!t.done)t.done=logicalToday();
@@ -626,8 +706,8 @@ function local(){col=null;try{const x=JSON.parse(localStorage.getItem('sodiem'))
   const timer=setTimeout(()=>{if(!ready)document.getElementById('view').innerHTML='<div class="card">Chưa tải được sổ. Kiểm tra mạng rồi mở lại trang nhé.</div>'},10000);
   col.onSnapshot(snap=>{
    if(!snap.docs.length&&snap.metadata&&snap.metadata.fromCache)return;
-   const n={config:structuredClone(DEF),days:{},tests:{}};
-   for(const doc of snap.docs){const x=structuredClone(doc.data());
+   const n={config:_clone(DEF),days:{},tests:{}};
+   for(const doc of snap.docs){const x=_clone(doc.data());
     if(doc.id==='config')n.config=x;else if(doc.id.startsWith('day-'))n.days[doc.id.slice(4)]=x;else if(doc.id.startsWith('test-'))n.tests[doc.id.slice(5)]=x}
    const first=!ready;S=normalizeState(n);ready=true;clearTimeout(timer);if(first)status('');
    if(first||!/INPUT/.test(document.activeElement.tagName))render()
