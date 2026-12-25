@@ -44,7 +44,14 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--pink);flex:none}
 .bar{height:12px;border-radius:9px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--pink) 0 8px,var(--line) 8px 16px);border-radius:9px}
 .act{border-top:2px dotted var(--edge);padding-top:10px;display:flex;flex-direction:column;gap:7px}
-.act.zero{background:var(--soft);border-top-style:solid;border-left:4px solid var(--edge);border-radius:14px;padding:10px;opacity:.92}
+.act.zero{background:#f0dcdc44;border:2px solid #d9a5a8;border-left:6px solid #a8606a;border-radius:14px;padding:10px;opacity:.95}
+.act.doing{background:color-mix(in srgb,var(--sun) 35%,var(--card));border:2px solid #d8a948;border-left:6px solid #c98a18;border-radius:14px;padding:10px}
+.act.done{background:color-mix(in srgb,var(--mint) 40%,var(--card));border:2px solid #8fa995;border-left:6px solid #3f7a4d;border-radius:14px;padding:10px}
+.act.zero .bar i{background:#d9a5a8}
+.act.doing .bar i{background:linear-gradient(90deg,#f5c451,#f0a500)}
+.act.done .bar i{background:linear-gradient(90deg,#7ec48c,#3f8f54)}
+.p-legend{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;margin-bottom:2px}
+.p-legend span{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .act .row{gap:5px}.act .row button{padding:6px 8px}
 .act input{width:74px;text-align:center}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
@@ -452,7 +459,6 @@ function viewGirl(){const g=girl(),t=logicalToday(),r=runs(t),m=money();
  <button data-girl="talk" aria-label="Trò chuyện với cô bé" style="border:0;background:none;box-shadow:none;padding:0;border-radius:16px">${roomSVG(li,mood,g.use)}</button>
  <b>Cấp ${li+1}: ${LV[li][1]}</b>
  <div class="fun"><button data-girl="talk">💬 Trò chuyện</button><button data-girl="game">🎮 Hứng bút</button></div><div class="mute">Hứng bút: thưởng tối đa 5 ⭐, mỗi ngày một lần.</div></div>
- ${questBox(g,t)}
  ${giftBox()}
  <div class="card"><div class="row"><b class="grow">🔥 Chuỗi ${r.cur} ngày</b><span>Kỷ lục ${r.best}</span></div><div class="mute">${todayOk?'Hôm nay đã giữ được chuỗi ✓':day(t).type==='rest'?'Hôm nay nghỉ, chuỗi không mất.':`Cần thêm ${fmt(Math.max(0,5-score(t)))} điểm để nối chuỗi.`}</div>
  <b>⬆️ Kinh nghiệm: ${r.xp}${nx?' / '+nx[0]:''} XP</b><div class="bar"><i style="width:${nx?100*(r.xp-LV[li][0])/(nx[0]-LV[li][0]):100}%"></i></div>
@@ -460,10 +466,9 @@ function viewGirl(){const g=girl(),t=logicalToday(),r=runs(t),m=money();
  ${g.own.some(k=>RARE[k])?`<div class="card"><h2>💎 Đồ hiếm</h2><div class="fun">${g.own.filter(k=>RARE[k]).map(k=>`<button data-girl="item:${k}" class="${g.use.includes(k)?'on':''}">${RARE[k][0]} ${RARE[k][1]}</button>`).join('')}</div></div>`:''}
  ${placeBox(g,li)}
  ${diaryBox(g)}
- ${wardrobe(g,m)}
  ${Object.entries(ITEMS).map(([cat,list])=>`<div class="card"><h2>${cat} · bạn có ${m} ⭐</h2><div class="fun">${Object.entries(list).map(([k,[ic,n,p,need]])=>{const own=g.own.includes(k),lock=!own&&li<need;return `<button data-girl="item:${k}" class="${g.use.includes(k)?'on':''}" ${!own&&(lock||m<p)?'disabled':''}>${ic} ${n}<br><small>${own?(g.use.includes(k)?'Đang bày':'Đã cất'):lock?'🔒 Cấp '+(need+1):p+' ⭐'}</small></button>`}).join('')}</div></div>`).join('')}
  <div class="card"><h2>🏆 Huy hiệu chuỗi</h2>${BADGES.map(([n,i,l])=>`<div class="row" style="opacity:${r.best>=n?1:.45}"><span style="font-size:24px">${r.best>=n?i:'🔒'}</span><b class="grow">${l}</b><span>${n} ngày</span></div>`).join('')}</div>
- <div class="card"><h2>📖 Cách nuôi dưỡng</h2><div>Mỗi điểm trong ngày = 1 ⭐.<br>Ngày từ 5 điểm = 1 XP và nối chuỗi.<br>Đủ 7 ngày liền: thưởng 10 ⭐ và 2 XP.<br>Xong kèo Line Artist mỗi ngày: +3 ⭐.<br>Lên cấp để mở khóa đồ xịn hơn. Chạm vào món đã mua để cất hoặc bày ra.</div></div>`}
+ <div class="card"><h2>📖 Cách nuôi dưỡng</h2><div>Mỗi điểm trong ngày = 1 ⭐.<br>Ngày từ 5 điểm = 1 XP và nối chuỗi.<br>Đủ 7 ngày liền: thưởng 10 ⭐ và 2 XP.<br>Lên cấp để mở khóa đồ xịn hơn. Chạm vào món đã mua để cất hoặc bày ra.</div></div>`}
 
 function girlAction(a){const g=girl(),t=logicalToday(),m=money(),[kind,id]=a.split(':');
  g.seenLines=Array.isArray(g.seenLines)?g.seenLines:[];
@@ -561,12 +566,12 @@ function viewDay(){const e=day(sel),v=score(sel),today=logicalToday(),[face,msg]
  if(sel===today&&y>=start()&&day(y).type==='normal'&&score(y)<5&&!day(y).reason)h+=`<button data-pick="${y}" class="on">😡 Hôm qua được ${fmt(score(y))} điểm. Vào giải trình!</button>`;
  if(e.type==='normal'&&v<5&&(sel<today||new Date().getHours()>=21))h+=reasonBox(e);
  if(e.type==='normal'){const list=acts(sel,e);let tot=list.filter(a=>!a.optional||e.tattooOn).reduce((s,a)=>s+a.w,0);
-  h+='<div class="card">';
+  h+='<div class="card"><div class="p-legend"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#a8606a"></i>Chưa làm (0p)</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#c98a18"></i>Đang làm</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#3f7a4d"></i>Xong (100%)</span></div>';
   if(timerState.actId){const ta=list.find(a=>a.id===timerState.actId);
    h+=`<div class="row" style="background:var(--soft);padding:8px 12px;border-radius:14px"><span class="grow">⏱️ <b>${esc(ta?ta.name:'Đang bấm giờ')}</b>: <span id="timer-readout">${fmtSec(timerState.sec)}</span></span><button data-timer-commit class="on">Cộng phút</button><button data-timer-stop>Hủy</button></div>`}
   if(list.some(a=>a.optional))h+=`<label class="check"><input type="checkbox" id="tat" ${e.tattooOn?'checked':''}>Hôm nay có tập xăm (tự chia lại điểm)</label>`;
   for(const a of list){if(a.optional&&!e.tattooOn)continue;const m=e.mins[a.id]||0,r=Math.min(1,m/a.target),max=10*a.w/tot,run=timerState.actId===a.id&&timerState.interval;
-   h+=`<div class="act ${m===0?'zero':''}"><div class="row"><b class="grow">${esc(a.name)}</b><b>${fmt(max*r)}/${fmt(max)}đ</b></div><div class="bar"><i style="width:${r*100}%"></i></div>
+   h+=`<div class="act ${m===0?'zero':r>=1?'done':'doing'}"><div class="row"><b class="grow">${esc(a.name)}</b><b>${fmt(max*r)}/${fmt(max)}đ</b></div><div class="bar"><i style="width:${r*100}%"></i></div>
    <div class="row"><input type="number" inputmode="numeric" min="0" max="1440" id="m-${esc(a.id)}" data-min="${esc(a.id)}" value="${m||''}" placeholder="0" aria-label="Số phút ${esc(a.name)}"><span class="mute grow">/ ${a.target} phút</span><button data-timer="${esc(a.id)}" class="${run?'on':''}" aria-label="Bấm giờ ${esc(a.name)}">${run?'⏸️':'⏱️'}</button><button data-add="${esc(a.id)}">+${a.target<=15?5:15}</button><button data-full="${esc(a.id)}" class="${r>=1?'on':''}">Đủ ✓</button><button data-clear="${esc(a.id)}" aria-label="Xoá thời gian ${esc(a.name)}" ${m?'':'disabled'}>🗑️</button></div></div>`}
   h+='</div>'}
  if(sel===today)h+=funBox();
